@@ -1,6 +1,6 @@
 import { ArrowRight } from 'lucide-react';
 
-export type GameId = 'gravity-paintbrush' | 'elastic-spider-tow';
+export type GameId = 'gravity-paintbrush' | 'elastic-spider-tow' | 'center-of-mass';
 
 interface Props {
   onSelect: (game: GameId) => void;
@@ -38,26 +38,37 @@ const GAMES: Array<{
     image: '/src/assets/images/elastic_spidertow_preview_1798734495184.jpg',
     accent: '#0284c7',
   },
+  {
+    id: 'center-of-mass',
+    index: '03',
+    title: 'Center of Mass: Moving Day',
+    genre: '3D Slapstick Co-Op Physics',
+    summary:
+      'Haul sloshing aquariums, unlocked filing cabinets, swaying grandfather clocks, and fragile sculptures across creaking floorboards and pitching houseboat docks into the moving truck.',
+    details: '3 moving jobs · Live bubble-level CoM · Weak floors & grip fatigue',
+    image: '/src/assets/images/center_of_mass_preview_1798735639340.jpg',
+    accent: '#d97706',
+  },
 ];
 
 export default function LandingPage({ onSelect }: Props) {
   return (
     <div className="landing-shell">
-      <div className="landing-inner">
+      <div className="landing-inner landing-wide">
         <header className="landing-header">
           <span className="landing-brand">Physics Game Lab</span>
-          <span className="landing-submeta">Two playable 3D WebGL experiments</span>
+          <span className="landing-submeta">Three playable 3D WebGL experiments</span>
         </header>
 
         <section className="landing-intro">
           <h1>Choose a physics prototype</h1>
           <p>
-            Both games run right in your browser with custom Three.js physics, procedural sound
-            effects, and zero downloads.
+            All three games run directly in your browser with custom Three.js physics, procedural
+            sound effects, and zero downloads.
           </p>
         </section>
 
-        <main className="game-grid">
+        <main className="game-grid game-grid-3">
           {GAMES.map((g) => (
             <article key={g.id} className="game-card">
               <button
@@ -87,7 +98,7 @@ export default function LandingPage({ onSelect }: Props) {
                     style={{ backgroundColor: g.accent }}
                     onClick={() => onSelect(g.id)}
                   >
-                    <span>Play {g.title}</span>
+                    <span>Play {g.title.split(':')[0]}</span>
                     <ArrowRight size={15} />
                   </button>
                 </div>

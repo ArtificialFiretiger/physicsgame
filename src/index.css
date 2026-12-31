@@ -764,3 +764,64 @@ body,
     margin: 28px 0 22px;
   }
 }
+
+/* 3-column desktop arcade grid */
+.landing-wide {
+  max-width: 1320px;
+}
+
+.game-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 1080px) {
+  .game-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .game-grid-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Moving Day bubble-level CoM gauge & elevator alert */
+.bubble-track {
+  position: relative;
+  width: 100%;
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.14);
+  overflow: hidden;
+}
+
+.bubble-center-mark {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.bubble-dot {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  transform: translate(-50%, -50%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  transition: left 90ms linear, background-color 140ms ease;
+}
+
+.elevator-alert {
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffffff;
+  background: #dc2626;
+  border-radius: 6px;
+  padding: 5px 10px;
+}
