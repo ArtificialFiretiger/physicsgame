@@ -1,4 +1,7 @@
 import { ArrowRight } from 'lucide-react';
+import centerOfMassPreview from './assets/images/center_of_mass_preview_1798735639340.jpg';
+import elasticSpiderTowPreview from './assets/images/elastic_spidertow_preview_1798734495184.jpg';
+import gravityPaintbrushPreview from './assets/images/gravity_paintbrush_preview_1798734496165.jpg';
 
 export type GameId = 'gravity-paintbrush' | 'elastic-spider-tow' | 'center-of-mass';
 
@@ -24,7 +27,7 @@ const GAMES: Array<{
     summary:
       'Paint concrete walls and ceilings to project finite directional gravity volumes, redirect falling boulders, balance counterweight seesaws, and bend orbs past spike shafts.',
     details: '4 chambers · Pull, Low-G, High-G & Bounce paints · Scrub to reclaim ink',
-    image: '/src/assets/images/gravity_paintbrush_preview_1798734496165.jpg',
+    image: gravityPaintbrushPreview,
     accent: '#4f46e5',
   },
   {
@@ -35,7 +38,7 @@ const GAMES: Array<{
     summary:
       'Fire twin bungee harpoons to link tugboats, icebergs, fragile glass crates, and heavy fuel drums. Winch tight around whirlpools and snap-release to launch cargo across sandbars.',
     details: '3 harbors · Dual one-way bungee springs · Brittle ice floes & whirlpools',
-    image: '/src/assets/images/elastic_spidertow_preview_1798734495184.jpg',
+    image: elasticSpiderTowPreview,
     accent: '#0284c7',
   },
   {
@@ -46,7 +49,7 @@ const GAMES: Array<{
     summary:
       'Haul sloshing aquariums, unlocked filing cabinets, swaying grandfather clocks, and fragile sculptures across creaking floorboards and pitching houseboat docks into the moving truck.',
     details: '3 moving jobs · Live bubble-level CoM · Weak floors & grip fatigue',
-    image: '/src/assets/images/center_of_mass_preview_1798735639340.jpg',
+    image: centerOfMassPreview,
     accent: '#d97706',
   },
 ];
