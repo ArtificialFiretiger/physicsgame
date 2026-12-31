@@ -24,6 +24,9 @@ jobs:
       - name: Verify build
         run: |
           ls -la
+      - name: Verify build
+        run: |
+          cat index.html
       - name: FTP Deploy
         env:
           FTP_HOST: ${{ secrets.FTP_SERVER }}
