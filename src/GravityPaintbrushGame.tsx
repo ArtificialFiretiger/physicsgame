@@ -14,6 +14,7 @@ import {
 import { GravityPaintbrushEngine } from './game/engine';
 import { LEVELS } from './game/levels';
 import { PAINT_SPECS, type HudSnapshot, type PaintType } from './game/types';
+import { TouchPad } from './components/TouchPad';
 
 const INITIAL_HUD: HudSnapshot = {
   levelIndex: 0,
@@ -184,6 +185,30 @@ export default function GravityPaintbrushGame({ onBack }: Props) {
           <span className="key-cap">F</span> Drop
         </span>
       </div>
+
+      {!hud.cleared && (
+        <TouchPad
+          moveLabel="Move player"
+          onMove={(x, y) => engineRef.current?.setMoveInput(x, y)}
+          actions={[
+            {
+              id: 'drop',
+              label: 'Drop',
+              ariaLabel: hud.dropLabel,
+              tone: 'primary',
+              onPress: () => engineRef.current?.dropFromSpawner(),
+            },
+            {
+              id: 'jump',
+              label: 'Jump',
+              ariaLabel: 'Jump',
+              hold: true,
+              onPress: () => engineRef.current?.setJumpPressed(true),
+              onRelease: () => engineRef.current?.setJumpPressed(false),
+            },
+          ]}
+        />
+      )}
 
       <div className={`dock-wrapper${dockCollapsed ? ' collapsed' : ''}`}>
         <button

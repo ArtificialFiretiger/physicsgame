@@ -192,6 +192,10 @@ export class GravityPaintbrushEngine {
   private lastPointerMove = 0;
 
   private keys = new Set<string>();
+  private touchMoveX = 0;
+  private touchMoveZ = 0;
+  private touchJump = false;
+  private activePointers = new Set<number>();
   private frameId = 0;
   private disposed = false;
   private lastTime = 0;
@@ -214,6 +218,15 @@ export class GravityPaintbrushEngine {
     this.loadLevel(0, false);
     this.lastTime = performance.now();
     this.tick(this.lastTime);
+  }
+
+  public setMoveInput(x: number, z: number) {
+    this.touchMoveX = THREE.MathUtils.clamp(x, -1, 1);
+    this.touchMoveZ = THREE.MathUtils.clamp(z, -1, 1);
+  }
+
+  public setJumpPressed(pressed: boolean) {
+    this.touchJump = pressed;
   }
 
   private loadProgress() {
@@ -1086,6 +1099,20 @@ export class GravityPaintbrushEngine {
 
   private handlePointerDown = (e: PointerEvent) => {
     gameAudio.unlock();
+    this.activePointers.add(e.pointerId);
+
+    // Two-finger pinch/rotate hands control straight back to OrbitControls.
+    if (this.activePointers.size >= 2) {
+      this.isPainting = false;
+      this.strokeStartPoint = null;
+      this.strokeNormal = null;
+      this.strokeLastPaint = null;
+      this.strokeSurface = null;
+      this.brushCursor.visible = false;
+      this.controls.enabled = true;
+      return;
+    }
+
     if (e.button === 2) {
       // Right-click on paint scrubs it; right-drag empty space orbits!
       const scrubbed = this.tryScrubAtPointer(e);
@@ -1127,6 +1154,9 @@ export class GravityPaintbrushEngine {
   };
 
   private handlePointerMove = (e: PointerEvent) => {
+    if (this.activePointers.size >= 2) {
+      return;
+    }
     const now = performance.now();
     if (this.isPainting) {
       if (this.tool === 'scrub' || e.shiftKey) {
@@ -1159,6 +1189,11 @@ export class GravityPaintbrushEngine {
           }
         }
       }
+      return;
+    }
+
+    if (e.pointerType === 'touch') {
+      this.brushCursor.visible = false;
       return;
     }
 
@@ -1203,13 +1238,20 @@ export class GravityPaintbrushEngine {
     }
   };
 
-  private handlePointerUp = () => {
-    this.isPainting = false;
-    this.strokeStartPoint = null;
-    this.strokeNormal = null;
-    this.strokeLastPaint = null;
-    this.strokeSurface = null;
-    this.controls.enabled = true;
+  private handlePointerUp = (e?: PointerEvent) => {
+    if (e) {
+      this.activePointers.delete(e.pointerId);
+    } else {
+      this.activePointers.clear();
+    }
+    if (this.activePointers.size === 0) {
+      this.isPainting = false;
+      this.strokeStartPoint = null;
+      this.strokeNormal = null;
+      this.strokeLastPaint = null;
+      this.strokeSurface = null;
+      this.controls.enabled = true;
+    }
   };
 
   private handleContextMenu = (e: MouseEvent) => {
@@ -1249,6 +1291,7 @@ export class GravityPaintbrushEngine {
     dom.addEventListener('pointerdown', this.handlePointerDown);
     window.addEventListener('pointermove', this.handlePointerMove);
     window.addEventListener('pointerup', this.handlePointerUp);
+    window.addEventListener('pointercancel', this.handlePointerUp);
     dom.addEventListener('contextmenu', this.handleContextMenu);
     window.addEventListener('keydown', this.handleKeyDown);
     window.addEventListener('keyup', this.handleKeyUp);
@@ -1686,8 +1729,8 @@ export class GravityPaintbrushEngine {
   }
 
   private stepPlayer(dt: number) {
-    let ix = 0;
-    let iz = 0;
+    let ix = this.touchMoveX;
+    let iz = this.touchMoveZ;
     if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) ix -= 1;
     if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) ix += 1;
     if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) iz -= 1;
@@ -1695,29 +1738,43 @@ export class GravityPaintbrushEngine {
 
     const moveSpeed = 6.2;
     const len = Math.hypot(ix, iz);
-    if (len > 0) {
-      ix /= len;
-      iz /= len;
+    if (len > 0.05) {
+      if (len > 1) {
+        ix /= len;
+        iz /= len;
+      }
       // Move relative to camera horizontal view!
       this.camera.getWorldDirection(_vA);
       _vA.y = 0;
       _vA.normalize();
       _vB.crossVectors(_vA, _yAxis).normalize();
-      _vC.set(0, 0, 0).addScaledVector(_vB, ix).addScaledVector(_vA, -iz).normalize();
-      this.playerVel.x = THREE.MathUtils.lerp(this.playerVel.x, _vC.x * moveSpeed, 12 * dt);
-      this.playerVel.z = THREE.MathUtils.lerp(this.playerVel.z, _vC.z * moveSpeed, 12 * dt);
+      _vC.set(0, 0, 0).addScaledVector(_vB, ix).addScaledVector(_vA, -iz);
+      const speedScale = Math.min(1, len);
+      if (_vC.lengthSq() > 0.0001) {
+        _vC.normalize();
+      }
+      this.playerVel.x = THREE.MathUtils.lerp(
+        this.playerVel.x,
+        _vC.x * moveSpeed * speedScale,
+        12 * dt,
+      );
+      this.playerVel.z = THREE.MathUtils.lerp(
+        this.playerVel.z,
+        _vC.z * moveSpeed * speedScale,
+        12 * dt,
+      );
       const targetYaw = Math.atan2(_vC.x, _vC.z);
       let diff = targetYaw - this.playerYaw;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
       this.playerYaw += diff * Math.min(1, 12 * dt);
-      this.walkCycle += dt * 10;
+      this.walkCycle += dt * 10 * speedScale;
     } else {
       this.playerVel.x *= Math.pow(0.75, dt * 60);
       this.playerVel.z *= Math.pow(0.75, dt * 60);
     }
 
-    if (this.keys.has('Space') && this.playerGrounded) {
+    if ((this.keys.has('Space') || this.touchJump) && this.playerGrounded) {
       this.playerVel.y = 7.4;
       this.playerGrounded = false;
       gameAudio.playImpact(4, false);
@@ -1962,6 +2019,7 @@ export class GravityPaintbrushEngine {
     dom.removeEventListener('pointerdown', this.handlePointerDown);
     window.removeEventListener('pointermove', this.handlePointerMove);
     window.removeEventListener('pointerup', this.handlePointerUp);
+    window.removeEventListener('pointercancel', this.handlePointerUp);
     dom.removeEventListener('contextmenu', this.handleContextMenu);
     window.removeEventListener('keydown', this.handleKeyDown);
     window.removeEventListener('keyup', this.handleKeyUp);

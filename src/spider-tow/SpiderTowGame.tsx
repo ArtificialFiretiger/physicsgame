@@ -13,6 +13,7 @@ import {
 import { ElasticSpiderTowEngine } from './engine';
 import { HARBOR_LEVELS } from './levels';
 import type { SpiderTowHudSnapshot } from './types';
+import { TouchPad } from '../components/TouchPad';
 
 const INITIAL_HUD: SpiderTowHudSnapshot = {
   levelIndex: 0,
@@ -208,6 +209,32 @@ export default function SpiderTowGame({ onBack }: Props) {
         </span>
       </div>
 
+      {!hud.cleared && !hud.failed && (
+        <TouchPad
+          moveLabel="Steer tugboat"
+          onMove={(x, y) => engineRef.current?.setSteerInput(-x, -y)}
+          actions={[
+            {
+              id: 'snap',
+              label: 'Snap',
+              ariaLabel: 'Snap release all tethers',
+              tone: 'danger',
+              onPress: () => engineRef.current?.releaseAllTethers(),
+            },
+            {
+              id: 'winch',
+              label: 'Winch',
+              ariaLabel: 'Hold to winch tethers',
+              tone: 'primary',
+              active: hud.winching,
+              hold: true,
+              onPress: () => engineRef.current?.setWinching(true),
+              onRelease: () => engineRef.current?.setWinching(false),
+            },
+          ]}
+        />
+      )}
+
       <div className={`dock-wrapper${dockCollapsed ? ' collapsed' : ''}`}>
         <button
           type="button"
@@ -243,6 +270,8 @@ export default function SpiderTowGame({ onBack }: Props) {
               onPointerDown={() => engineRef.current?.setWinching(true)}
               onPointerUp={() => engineRef.current?.setWinching(false)}
               onPointerLeave={() => engineRef.current?.setWinching(false)}
+              onPointerCancel={() => engineRef.current?.setWinching(false)}
+              onLostPointerCapture={() => engineRef.current?.setWinching(false)}
               title="Hold to reel in active tethers (Space)"
             >
               <Anchor size={14} />

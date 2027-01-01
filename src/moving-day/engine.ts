@@ -118,6 +118,9 @@ export class MovingDayEngine {
   private toastTimer = 0;
 
   private keys = new Set<string>();
+  private touchMoveX = 0;
+  private touchMoveZ = 0;
+  private touchLean = 0;
   private frameId = 0;
   private lastTime = 0;
   private lastHudPush = 0;
@@ -139,6 +142,15 @@ export class MovingDayEngine {
     this.loadLevel(0);
     this.lastTime = performance.now();
     this.tick(this.lastTime);
+  }
+
+  public setMoveInput(x: number, z: number) {
+    this.touchMoveX = THREE.MathUtils.clamp(x, -1, 1);
+    this.touchMoveZ = THREE.MathUtils.clamp(z, -1, 1);
+  }
+
+  public setLeanInput(lean: number) {
+    this.touchLean = THREE.MathUtils.clamp(lean, -1, 1);
   }
 
   private loadProgress() {
@@ -500,7 +512,8 @@ export class MovingDayEngine {
   };
 
   private handlePointerMove = (e: PointerEvent) => {
-    // Subtle mouse tilt control when carrying cargo
+    // Only apply mouse-position counter-lean for fine mouse pointers so touch orbit drags stay steady.
+    if (e.pointerType !== 'mouse') return;
     const rect = this.renderer.domElement.getBoundingClientRect();
     const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
@@ -529,15 +542,15 @@ export class MovingDayEngine {
     this.alarmCooldown = Math.max(0, this.alarmCooldown - dt);
 
     // 1. Player movement
-    let ix = 0;
-    let iz = 0;
+    let ix = this.touchMoveX;
+    let iz = this.touchMoveZ;
     if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) ix -= 1;
     if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) ix += 1;
     if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) iz -= 1;
     if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) iz += 1;
 
-    // Q / E keyboard counter-lean override
-    let keyLean = 0;
+    // Q / E keyboard + touch counter-lean override
+    let keyLean = this.touchLean * 0.65;
     if (this.keys.has('KeyQ')) keyLean += 0.65;
     if (this.keys.has('KeyE')) keyLean -= 0.65;
 
@@ -550,17 +563,18 @@ export class MovingDayEngine {
     const maxSpeed = 6.0 * weightPenalty;
     let ax = 0;
     let az = 0;
-    if (len > 0) {
+    if (len > 0.05) {
+      const speedScale = Math.min(1, len);
       ix /= len;
       iz /= len;
-      const tvx = ix * maxSpeed;
-      const tvz = iz * maxSpeed;
+      const tvx = ix * maxSpeed * speedScale;
+      const tvz = iz * maxSpeed * speedScale;
       ax = (tvx - this.pvx) * 8;
       az = (tvz - this.pvz) * 8;
       this.pvx = THREE.MathUtils.lerp(this.pvx, tvx, 10 * dt);
       this.pvz = THREE.MathUtils.lerp(this.pvz, tvz, 10 * dt);
       this.pyaw = Math.atan2(ix, iz);
-      this.walkPhase += dt * (this.carrying ? 7 : 10);
+      this.walkPhase += dt * (this.carrying ? 7 : 10) * speedScale;
     } else {
       ax = -this.pvx * 8;
       az = -this.pvz * 8;

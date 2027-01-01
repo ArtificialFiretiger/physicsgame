@@ -12,6 +12,7 @@ import {
 import { MovingDayEngine } from './engine';
 import { MOVING_LEVELS } from './levels';
 import type { MovingHudSnapshot } from './types';
+import { TouchPad } from '../components/TouchPad';
 
 const INITIAL_HUD: MovingHudSnapshot = {
   levelIndex: 0,
@@ -239,6 +240,38 @@ export default function MovingDayGame({ onBack }: Props) {
           <span className="key-cap">F</span> Toggle Co-Carrier
         </span>
       </div>
+
+      {!hud.cleared && (
+        <TouchPad
+          moveLabel="Move character"
+          onMove={(x, y) => engineRef.current?.setMoveInput(x, y)}
+          actions={[
+            {
+              id: 'lean-l',
+              label: 'Lean L',
+              ariaLabel: 'Hold to lean left',
+              hold: true,
+              onPress: () => engineRef.current?.setLeanInput(1),
+              onRelease: () => engineRef.current?.setLeanInput(0),
+            },
+            {
+              id: 'lean-r',
+              label: 'Lean R',
+              ariaLabel: 'Hold to lean right',
+              hold: true,
+              onPress: () => engineRef.current?.setLeanInput(-1),
+              onRelease: () => engineRef.current?.setLeanInput(0),
+            },
+            {
+              id: 'grab',
+              label: hud.carryingName ? 'Drop' : 'Grab',
+              ariaLabel: hud.carryingName ? 'Set down cargo' : 'Grab cargo',
+              tone: 'primary',
+              onPress: () => engineRef.current?.grabOrDrop(),
+            },
+          ]}
+        />
+      )}
 
       <div className={`dock-wrapper${dockCollapsed ? ' collapsed' : ''}`}>
         <button

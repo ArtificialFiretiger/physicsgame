@@ -118,6 +118,8 @@ export class ElasticSpiderTowEngine {
   private webglError: string | null = null;
 
   private keys = new Set<string>();
+  private touchSteerX = 0;
+  private touchThrust = 0;
 
   constructor(mount: HTMLElement, onHud: (snap: SpiderTowHudSnapshot) => void) {
     this.mount = mount;
@@ -134,6 +136,11 @@ export class ElasticSpiderTowEngine {
     this.loadLevel(0);
     this.lastTime = performance.now();
     this.tick(this.lastTime);
+  }
+
+  public setSteerInput(turn: number, thrust: number) {
+    this.touchSteerX = THREE.MathUtils.clamp(turn, -1, 1);
+    this.touchThrust = THREE.MathUtils.clamp(thrust, -1, 1);
   }
 
   private loadProgress() {
@@ -411,9 +418,9 @@ export class ElasticSpiderTowEngine {
       };
       this.bodies.push(body);
 
-      // Add invisible simplified hit cylinder for crisp raycasting clicks
+      // Add invisible simplified hit cylinder with generous padding for finger taps
       const hitMesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(def.radius * 1.15, def.radius * 1.15, 2.8, 12),
+        new THREE.CylinderGeometry(def.radius * 1.35, def.radius * 1.35, 3.2, 12),
         new THREE.MeshBasicMaterial({ visible: false })
       );
       hitMesh.position.y = 1.0;
@@ -653,14 +660,16 @@ export class ElasticSpiderTowEngine {
   private stepPhysics(dt: number) {
     this.elapsed += dt;
 
-    // 1. Tugboat steering (WASD / Arrow keys relative to XZ world)
+    // 1. Tugboat steering (WASD / Arrow keys + touch joystick relative to XZ world)
     if (!this.cleared && !this.failed) {
-      let thrust = 0;
-      let turn = 0;
+      let thrust = this.touchThrust;
+      let turn = this.touchSteerX;
       if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) thrust += 1;
       if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) thrust -= 0.72;
       if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) turn += 1;
       if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) turn -= 1;
+      thrust = THREE.MathUtils.clamp(thrust, -1, 1);
+      turn = THREE.MathUtils.clamp(turn, -1, 1);
 
       this.boat.angVel += turn * 6.5 * dt;
       const fx = Math.sin(this.boat.angle);
